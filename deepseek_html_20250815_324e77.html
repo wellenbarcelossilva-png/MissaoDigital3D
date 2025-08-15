@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Missão Digital 3D - Fase 1</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Arial', sans-serif;
+            background: #121212;
+            color: white;
+            overflow: hidden;
+        }
+        
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        #game-canvas {
+            display: block;
+            background: #000;
+        }
+        
+        #ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        .mission-info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 300px;
+            pointer-events: auto;
+        }
+        
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            pointer-events: auto;
+        }
+        
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="game-canvas"></canvas>
+        
+        <div id="ui-overlay">
+            <div class="mission-info">
+                <h2>Missão Digital - Fase 1</h2>
+                <p>Objetivo: Encontre e colete os dados digitais espalhados pelo ambiente.</p>
+                <p>Itens coletados: <span id="collected-items">0</span>/5</p>
+            </div>
+            
+            <div class="controls">
+                <button id="move-forward">↑ Andar</button>
+                <button id="turn-left">← Girar</button>
+                <button id="turn-right">→ Girar</button>
+                <button id="interact">E Interagir</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/PointerLockControls.js"></script>
+    
+    <script>
+        // Configuração básica do jogo 3D
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('game-canvas') });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        
+        // Iluminação básica
+        const light = new THREE.AmbientLight(0x404040);
+        scene.add(light);
+        
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.5);
+        directionalLight.position.set(1, 1, 1);
+        scene.add(directionalLight);
+        
+        // Controles
+        const controls = new THREE.PointerLockControls(camera, document.body);
+        
+        // Configuração da cena
+        function createScene() {
+            // Chão
+            const floorGeometry = new THREE.PlaneGeometry(20, 20);
+            const floorMaterial = new THREE.MeshStandardMaterial({ color: 0x333333 });
+            const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+            floor.rotation.x = -Math.PI / 2;
+            scene.add(floor);
+            
+            // Objetos coletáveis
+            for (let i = 0; i < 5; i++) {
+                const geometry = new THREE.BoxGeometry(0.5, 0.5, 0.5);
+                const material = new THREE.MeshStandardMaterial({ color: 0x00ff00 });
+                const cube = new THREE.Mesh(geometry, material);
+                cube.position.x = Math.random() * 15 - 7.5;
+                cube.position.z = Math.random() * 15 - 7.5;
+                cube.position.y = 0.25;
+                cube.userData.collectable = true;
+                scene.add(cube);
+            }
+            
+            // Posição inicial da câmera
+            camera.position.y = 1.6;
+        }
+        
+        // Interação com objetos
+        function checkInteraction() {
+            const raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+            
+            const intersects = raycaster.intersectObjects(scene.children);
+            
+            for (let i = 0; i < intersects.length; i++) {
+                if (intersects[i].distance < 3 && intersects[i].object.userData.collectable) {
+                    scene.remove(intersects[i].object);
+                    updateCollectedItems();
+                    break;
+                }
+            }
+        }
+        
+        // Atualizar contador de itens
+        function updateCollectedItems() {
+            const count = 5 - scene.children.filter(obj => obj.userData.collectable).length;
+            document.getElementById('collected-items').textContent = count;
+            
+            if (count === 5) {
+                alert('Missão cumprida! Todos os itens foram coletados.');
+            }
+        }
+        
+        // Event listeners
+        document.getElementById('interact').addEventListener('click', checkInteraction);
+        
+        // Inicialização
+        createScene();
+        
+        // Animação
+        function animate() {
+            requestAnimationFrame(animate);
+            renderer.render(scene, camera);
+        }
+        
+        animate();
+        
+        // Redimensionamento
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
